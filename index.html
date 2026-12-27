@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Your Space — Ruang Cerita & Refleksi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      .privacy-blur {
+        filter: blur(8px);
+        user-select: none;
+      }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-stone-900 antialiased">
+    <div id="root"></div>
+
+    <script type="module">
+      import React, { useEffect, useMemo, useRef, useState } from 'https://esm.sh/react@18.3.1';
+      import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client';
+
+      const STORAGE_ENTRIES_KEY = 'your_space_entries_v1';
+      const STORAGE_MESSAGES_KEY = 'your_space_messages_v1';
+
+      const SUPPORT_MODES = [
+        { id: 'listen', label: 'Dengarkan Saja', desc: 'Tanpa nasihat, hanya ruang aman.' },
+        { id: 'understand', label: 'Bantu Aku Memahami Perasaanku', desc: 'Mengurai emosi yang bercampur.' },
+        { id: 'solution', label: 'Bantu Aku Mencari Solusi', desc: 'Langkah kecil yang realistis.' },
+        { id: 'reflect', label: 'Ajak Aku Refleksi', desc: 'Pertanyaan pemantik makna.' },
+      ];
+
+      const MOODS = [
+        { id: 'bahagia', label: 'Bahagia', emoji: '😊' },
+        { id: 'tenang', label: 'Tenang', emoji: '🌿' },
+        { id: 'lelah', label: 'Lelah', emoji: '🪫' },
+        { id: 'sedih', label: 'Sedih', emoji: '🌧️' },
+        { id: 'cemas', label: 'Cemas', emoji: '💭' },
+      ];
+
+      const DEFAULT_ENTRIES = [
+        {
+          id: 'seed-1',
+          title: 'Hari pertama menyusun tugas kelompok',
+          content: 'Sempat ragu dan capek, tapi akhirnya mulai membagi bagian. Belajar menerima proses.',
+          mood: 'lelah',
+          mode: 'listen',
+          createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+        },
+      ];
+
+      function replyFor(text, mode, mood) {
+        const snippet = text.length > 75 ? text.slice(0, 75) + '...' : text;
+        if (mode === 'listen') return 'Terima kasih sudah bercerita di Your Space. Aku mendengarkan tanpa menghakimi.';
+        if (mode === 'understand') return `Dari ceritamu tentang "${snippet}", wajar rasa ${mood} muncul. Kebutuhan apa yang paling kamu cari sekarang?`;
+        if (mode === 'solution') return 'Mulai dari satu langkah paling kecil yang bisa kamu kendalikan hari ini, misalnya tarik napas atau istirahat 10 menit.';
+        return 'Bagian mana dari cerita ini yang menunjukkan bahwa kamu tetap berusaha bertahan dan peduli pada dirimu?';
+      }
+
+      function App() {
+        const [tab, setTab] = useState('story');
+        const [mode, setMode] = useState('listen');
+        const [mood, setMood] = useState('tenang');
+        const [blur, setBlur] = useState(false);
+        const [draft, setDraft] = useState('');
+        const [title, setTitle] = useState('');
+        const [photo, setPhoto] = useState('');
+        const fileRef = useRef(null);
+
+        const [messages, setMessages] = useState(() => {
+          try {
+            return JSON.parse(localStorage.getItem(STORAGE_MESSAGES_KEY)) || [
+              { id: 'w1', sender: 'space', text: 'Selamat datang di Your Space. Ceritamu tersimpan privat di perangkat ini.' },
+            ];
+          } catch {
+            return [{ id: 'w1', sender: 'space', text: 'Selamat datang di Your Space.' }];
+          }
+        });
+
+        const [entries, setEntries] = useState(() => {
+          try {
+            return JSON.parse(localStorage.getItem(STORAGE_ENTRIES_KEY)) || DEFAULT_ENTRIES;
+          } catch {
+            return DEFAULT_ENTRIES;
+          }
+        });
+
+        useEffect(() => {
+          try { localStorage.setItem(STORAGE_MESSAGES_KEY, JSON.stringify(messages)); } catch {}
+        }, [messages]);
+
+        useEffect(() => {
+          try { localStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(entries)); } catch {}
+        }, [entries]);
+
+        const progress = Math.min(100, Math.round((entries.length / 5) * 100));
+        const milestones = useMemo(() => [
+          { title: 'Langkah Pertama', ok: entries.length >= 1 },
+          { title: 'Potret Jujur', ok: entries.some((e) => e.photo) },
+          { title: 'Konsisten 5 Jejak', ok: entries.length >= 5 },
+        ], [entries]);
+
+        function onFile(e) {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => typeof r.result === 'string' && setPhoto(r.result);
+          r.readAsDataURL(f);
+        }
+
+        function sendMsg(e) {
+          e.preventDefault();
+          const t = draft.trim();
+          if (!t) return;
+          setMessages((prev) => [
+            ...prev,
+            { id: 'u' + Date.now(), sender: 'user', text: t },
+            { id: 's' + (Date.now() + 1), sender: 'space', text: replyFor(t, mode, mood) },
+          ]);
+          setDraft('');
+        }
+
+        function saveJourney() {
+          const lastUser = [...messages].reverse().find((m) => m.sender === 'user')?.text;
+          const content = draft.trim() || lastUser;
+          if (!content) return;
+          setEntries((prev) => [
+            {
+              id: 'j' + Date.now(),
+              title: title.trim() || `Catatan ${mood}`,
+              content,
+              mood,
+              mode,
+              photo,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev,
+          ]);
+          setTitle('');
+          setPhoto('');
+          setTab('journey');
+        }
+
+        return React.createElement(
+          'div',
+          { className: 'min-h-screen bg-stone-50 text-stone-900' },
+          React.createElement(
+            'header',
+            { className: 'sticky top-0 z-10 border-b border-stone-200 bg-white' },
+            React.createElement(
+              'div',
+              { className: 'mx-auto flex max-w-4xl items-center justify-between px-4 py-3' },
+              React.createElement(
+                'div',
+                null,
+                React.createElement('h1', { className: 'font-semibold' }, 'Your Space'),
+                React.createElement('p', { className: 'text-xs text-stone-500' }, 'Ruang Aman Bercerita & Refleksi')
+              ),
+              React.createElement(
+                'button',
+                {
+                  onClick: () => setBlur((b) => !b),
+                  className: 'rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium',
+                },
+                blur ? 'Tampilkan' : 'Mode Privat'
+              )
+            ),
+            React.createElement(
+              'nav',
+              { className: 'mx-auto flex max-w-4xl gap-2 px-4 pb-2' },
+              ['story', 'journey', 'privacy'].map((k) =>
+                React.createElement(
+                  'button',
+                  {
+                    key: k,
+                    onClick: () => setTab(k),
+                    className: `rounded-lg px-3 py-1.5 text-sm font-medium ${
+                      tab === k ? 'bg-indigo-950 text-white' : 'text-stone-600 hover:bg-stone-100'
+                    }`,
+                  },
+                  k === 'story' ? 'Ruang Cerita' : k === 'journey' ? `Journey (${entries.length})` : 'Privasi & Info'
+                )
+              )
+            )
+          ),
+          React.createElement(
+            'main',
+            { className: `mx-auto max-w-4xl px-4 py-6 ${blur ? 'privacy-blur' : ''}` },
+            tab === 'story' &&
+              React.createElement(
+                'div',
+                { className: 'grid gap-4 md:grid-cols-3' },
+                React.createElement(
+                  'div',
+                  { className: 'space-y-3 rounded-2xl border border-stone-200 bg-white p-4' },
+                  React.createElement('h2', { className: 'text-sm font-semibold' }, 'Bentuk Dukungan'),
+                  SUPPORT_MODES.map((m) =>
+                    React.createElement(
+                      'button',
+                      {
+                        key: m.id,
+                        onClick: () => setMode(m.id),
+                        className: `w-full rounded-xl border p-2.5 text-left ${
+                          mode === m.id ? 'border-indigo-950 bg-indigo-50' : 'border-stone-200'
+                        }`,
+                      },
+                      React.createElement('div', { className: 'text-xs font-semibold' }, m.label),
+                      React.createElement('div', { className: 'text-[11px] text-stone-500' }, m.desc)
+                    )
+                  ),
+                  React.createElement('h2', { className: 'pt-2 text-sm font-semibold' }, 'Perasaan'),
+                  React.createElement(
+                    'div',
+                    { className: 'flex flex-wrap gap-1.5' },
+                    MOODS.map((x) =>
+                      React.createElement(
+                        'button',
+                        {
+                          key: x.id,
+                          onClick: () => setMood(x.id),
+                          className: `rounded-full border px-2.5 py-1 text-xs ${
+                            mood === x.id ? 'bg-indigo-950 text-white' : 'border-stone-200'
+                          }`,
+                        },
+                        `${x.emoji} ${x.label}`
+                      )
+                    )
+                  )
+                ),
+                React.createElement(
+                  'div',
+                  { className: 'flex flex-col rounded-2xl border border-stone-200 bg-white md:col-span-2' },
+                  React.createElement(
+                    'div',
+                    { className: 'max-h-80 flex-1 space-y-2 overflow-y-auto p-4' },
+                    messages.map((m) =>
+                      React.createElement(
+                        'div',
+                        {
+                          key: m.id,
+                          className: `max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                            m.sender === 'user' ? 'ml-auto bg-indigo-950 text-white' : 'bg-stone-100'
+                          }`,
+                        },
+                        m.text
+                      )
+                    )
+                  ),
+                  React.createElement(
+                    'div',
+                    { className: 'space-y-2 border-t border-stone-200 p-3' },
+                    React.createElement(
+                      'div',
+                      { className: 'flex flex-wrap gap-2' },
+                      React.createElement('input', {
+                        value: title,
+                        onChange: (e) => setTitle(e.target.value),
+                        placeholder: 'Judul arsip Journey (opsional)',
+                        className: 'flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs',
+                      }),
+                      React.createElement('input', { ref: fileRef, type: 'file', accept: 'image/*', onChange: onFile, className: 'hidden' }),
+                      React.createElement(
+                        'button',
+                        { onClick: () => fileRef.current?.click(), className: 'rounded-xl border border-stone-200 px-3 py-1.5 text-xs' },
+                        photo ? 'Ganti Foto' : 'Foto'
+                      ),
+                      React.createElement(
+                        'button',
+                        { onClick: saveJourney, className: 'rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950' },
+                        'Simpan Journey'
+                      )
+                    ),
+                    React.createElement(
+                      'form',
+                      { onSubmit: sendMsg, className: 'flex gap-2' },
+                      React.createElement('textarea', {
+                        rows: 2,
+                        value: draft,
+                        onChange: (e) => setDraft(e.target.value),
+                        placeholder: 'Tulis ceritamu di sini...',
+                        className: 'flex-1 resize-none rounded-xl border border-stone-200 px-3 py-2 text-sm',
+                      }),
+                      React.createElement('button', { type: 'submit', className: 'rounded-xl bg-indigo-950 px-4 text-sm text-white' }, 'Kirim')
+                    )
+                  )
+                )
+              ),
+            tab === 'journey' &&
+              React.createElement(
+                'div',
+                { className: 'space-y-4' },
+                React.createElement(
+                  'div',
+                  { className: 'rounded-2xl border border-stone-200 bg-white p-4' },
+                  React.createElement('div', { className: 'text-sm font-semibold' }, `Progress Journey: ${entries.length}/5`),
+                  React.createElement(
+                    'div',
+                    { className: 'mt-2 h-2 w-full rounded-full bg-stone-100' },
+                    React.createElement('div', { className: 'h-2 rounded-full bg-indigo-950', style: { width: `${progress}%` } })
+                  ),
+                  React.createElement(
+                    'div',
+                    { className: 'mt-3 flex flex-wrap gap-2' },
+                    milestones.map((ms) =>
+                      React.createElement(
+                        'span',
+                        {
+                          key: ms.title,
+                          className: `rounded-lg border px-2.5 py-1 text-xs ${
+                            ms.ok ? 'border-amber-300 bg-amber-50' : 'border-stone-200 text-stone-400'
+                          }`,
+                        },
+                        ms.title
+                      )
+                    )
+                  )
+                ),
+                React.createElement(
+                  'div',
+                  { className: 'grid gap-3 md:grid-cols-2' },
+                  entries.map((item) =>
+                    React.createElement(
+                      'article',
+                      { key: item.id, className: 'space-y-2 rounded-2xl border border-stone-200 bg-white p-4' },
+                      React.createElement('div', { className: 'text-xs text-stone-500' }, `${item.mood} • ${new Date(item.createdAt).toLocaleDateString('id-ID')}`),
+                      React.createElement('h3', { className: 'text-sm font-semibold' }, item.title),
+                      item.photo && React.createElement('img', { src: item.photo, alt: item.title, className: 'h-40 w-full rounded-xl object-cover' }),
+                      React.createElement('p', { className: 'text-sm text-stone-700' }, item.content)
+                    )
+                  )
+                )
+              ),
+            tab === 'privacy' &&
+              React.createElement(
+                'div',
+                { className: 'space-y-2 rounded-2xl border border-stone-200 bg-white p-5 text-sm' },
+                React.createElement('h2', { className: 'font-semibold' }, 'Identitas Tugas & Privasi'),
+                React.createElement('p', null, 'Mata Kuliah: Inovasi dalam Keperawatan — Prodi Ilmu Keperawatan S1, FIKES UMP (2026)'),
+                React.createElement('p', null, 'Dosen Pengampu: Dr. Ns. Happy Dwi Aprilina, S.Kep., M.Kep.'),
+                React.createElement('p', null, 'Penyusun: Nabila Zahra Aulia (2411020258), Kotrunada Salsabila (2411020265), Lutfiah Afidati (2411020287)'),
+                React.createElement('p', { className: 'pt-2 text-stone-600' }, 'Catatan: Penyimpanan lokal di browser (localStorage). Aplikasi ini bukan pengganti diagnosis atau layanan tenaga profesional.')
+              )
+          )
+        );
+      }
+
+      createRoot(document.getElementById('root')).render(React.createElement(App));
+    </script>
+  </body>
+</html>
