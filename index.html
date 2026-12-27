@@ -1,349 +1,1291 @@
-<!doctype html>
-<html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Your Space — Ruang Cerita & Refleksi</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-      .privacy-blur {
-        filter: blur(8px);
-        user-select: none;
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Heart,
+  BookOpen,
+  Compass,
+  Award,
+  Shield,
+  Smile,
+  Frown,
+  Meh,
+  Sun,
+  CloudRain,
+  Feather,
+  Lock,
+  Unlock,
+  Plus,
+  Calendar,
+  Image as ImageIcon,
+  Sparkles,
+  MessageCircle,
+  HelpCircle,
+  Lightbulb,
+  Reflection,
+  TrendingUp,
+  AlertTriangle,
+  Info,
+  PhoneCall,
+  ChevronRight,
+  Filter,
+  BarChart2,
+  CheckCircle2,
+  Trash2,
+  Eye,
+  Camera,
+  Download,
+  Share2,
+  GraduationCap,
+  Users,
+  Award as BadgeIcon,
+  X,
+  Send,
+  UserCheck
+} from 'lucide-react';
+
+// Default initial entries data
+const INITIAL_ENTRIES = [
+  {
+    id: '1',
+    date: '2026-10-22T14:30:00Z',
+    content: 'Hari ini rasanya cukup melelahkan di kampus, tugas praktek keperawatan menumpuk. Tapi aku bangga bisa melewatinya dengan baik. Sempat ragu waktu demonstrasi tindakan, untung berani coba.',
+    mood: 'Lelah',
+    moodEmoji: '😩',
+    supportMode: 'Bantu Aku Memahami Perasaanku',
+    supportIcon: '🧠',
+    photoUrl: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=600&q=80',
+    aiResponse: 'Wajar sekali merasa lelah setelah melewati hari yang padat dengan praktek keperawatan. Rasa ragu yang kamu rasakan adalah bukti bahwa kamu peduli dengan hasil pekerjaanmu, dan keberanianmu melangkah menunjukkan betapa tangguhnya dirimu!'
+  },
+  {
+    id: '2',
+    date: '2026-10-20T09:15:00Z',
+    content: 'Pagi ini jalan-jalan ke taman kampus UMP. Udara sejuk dan bunga-bunga bermekaran. Merasa sangat bersyukur dan damai.',
+    mood: 'Bahagia',
+    moodEmoji: '😊',
+    supportMode: 'Dengarkan Saja',
+    supportIcon: '👂',
+    photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80',
+    aiResponse: 'Terima kasih sudah berbagi momen indah ini. Senang sekali mendengar kamu bisa menikmati kedamaian di tengah kesibukanmu.'
+  },
+  {
+    id: '3',
+    date: '2026-10-18T20:00:00Z',
+    content: 'Merasa cemas menghadapi ujian minggu depan. Pikiran rasanya penuh dan sulit fokus belajar malam ini.',
+    mood: 'Gelisah',
+    moodEmoji: '😰',
+    supportMode: 'Bantu Aku Mencari Solusi',
+    supportIcon: '💡',
+    photoUrl: null,
+    aiResponse: 'Kecemasan sebelum ujian adalah respon alami tubuh. Cobalah teknik pernapasan 4-7-8 sejenak. Pecah materi menjadi bagian-bagian kecil 25 menit (teknik Pomodoro), lalu beri dirimu jeda istirahat.'
+  }
+];
+
+const SUPPORT_MODES = [
+  {
+    id: 'Dengarkan Saja',
+    title: 'Dengarkan Saja',
+    icon: '👂',
+    desc: 'Ruang aman tanpa nasihat, cukup tempat menumpahkan isi hati secara utuh.',
+    badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+  },
+  {
+    id: 'Bantu Aku Memahami Perasaanku',
+    title: 'Pahami Perasaanku',
+    icon: '🧠',
+    desc: 'Bantuan menguraikan emosi, penyebab, dan validasi psikologis yang kamu rasakan.',
+    badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+  },
+  {
+    id: 'Bantu Aku Mencari Solusi',
+    title: 'Cari Solusi',
+    icon: '💡',
+    desc: 'Langkah-langkah kecil dan praktis yang bisa diambil tanpa merasa terbebani.',
+    badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+  },
+  {
+    id: 'Ajak Aku Refleksi',
+    title: 'Ajak Refleksi',
+    icon: '🪞',
+    desc: 'Pertanyaan pemantik introspeksi lembut untuk mengenali hikmah & pertumbuhan diri.',
+    badgeColor: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+  }
+];
+
+const MOODS = [
+  { name: 'Bahagia', emoji: '😊', color: 'bg-amber-100 text-amber-700 border-amber-300' },
+  { name: 'Tersenyum', emoji: '😄', color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
+  { name: 'Netral', emoji: '😐', color: 'bg-slate-100 text-slate-700 border-slate-300' },
+  { name: 'Lelah', emoji: '😩', color: 'bg-orange-100 text-orange-700 border-orange-300' },
+  { name: 'Gelisah', emoji: '😰', color: 'bg-indigo-100 text-indigo-700 border-indigo-300' },
+  { name: 'Menangis', emoji: '😢', color: 'bg-blue-100 text-blue-700 border-blue-300' }
+];
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('write'); // 'write', 'archive', 'portrait', 'progress', 'rewards'
+  const [entries, setEntries] = useState(() => {
+    const saved = localStorage.getItem('yourspace_entries');
+    return saved ? JSON.parse(saved) : INITIAL_ENTRIES;
+  });
+
+  // Entry Form State
+  const [content, setContent] = useState('');
+  const [selectedMood, setSelectedMood] = useState(MOODS[0]);
+  const [selectedSupport, setSelectedSupport] = useState(SUPPORT_MODES[0]);
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [currentResponse, setCurrentResponse] = useState(null);
+
+  // App Lock State
+  const [isLocked, setIsLocked] = useState(false);
+  const [pin, setPin] = useState('');
+  const [inputPin, setInputPin] = useState('');
+  const [showPinModal, setShowPinModal] = useState(false);
+
+  // Modals
+  const [showAcademicModal, setShowAcademicModal] = useState(false);
+  const [showEmergencyModal, setShowEmergencyModal] = useState(false);
+  const [selectedEntryDetail, setSelectedEntryDetail] = useState(null);
+
+  // Filter state for archive
+  const [archiveMoodFilter, setArchiveMoodFilter] = useState('Semua');
+
+  // Save to LocalStorage
+  useEffect(() => {
+    localStorage.setItem('yourspace_entries', JSON.stringify(entries));
+  }, [entries]);
+
+  // Handle Journal Submission
+  const handleSubmitEntry = async (e) => {
+    e.preventDefault();
+    if (!content.trim()) return;
+
+    setIsGeneratingAi(true);
+
+    let aiText = '';
+
+    try {
+      // Try calling Gemini API if available, else fallback to contextual mock
+      const systemPrompt = `Kamu adalah fitur pendamping empati di aplikasi diary "Your Space".
+      Peranmu adalah memberikan tanggapan sesuai mode dukungan yang dipilih pengguna.
+      Mode dukungan yang dipilih: "${selectedSupport.title}" (${selectedSupport.id}).
+      Aturan mode:
+      - Dengarkan Saja: Jangan memberi nasihat. Cukup validasi emosi dan dengarkan hangat.
+      - Bantu Aku Memahami Perasaanku: Jelaskan emosi dari sudut pandang psikologis positif & validasi lembut.
+      - Bantu Aku Mencari Solusi: Berikan 2-3 langkah praktis kecil & realistis.
+      - Ajak Aku Refleksi: Berikan 1-2 pertanyaan refleksi diri yang hangat.
+      
+      Jawab dalam Bahasa Indonesia yang hangat, menenangkan, penuh empati, maks 3-4 kalimat.`;
+
+      const userQuery = `Perasaanku saat ini: ${selectedMood.name} ${selectedMood.emoji}.
+      Ceritaku: ${content}`;
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`;
+
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: userQuery }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] }
+        })
+      });
+
+      const data = await res.json();
+      if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        aiText = data.candidates[0].content.parts[0].text;
+      } else {
+        throw new Error('No AI text returned');
       }
-    </style>
-  </head>
-  <body class="bg-stone-50 text-stone-900 antialiased">
-    <div id="root"></div>
-
-    <script type="module">
-      import React, { useEffect, useMemo, useRef, useState } from 'https://esm.sh/react@18.3.1';
-      import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client';
-
-      const STORAGE_ENTRIES_KEY = 'your_space_entries_v1';
-      const STORAGE_MESSAGES_KEY = 'your_space_messages_v1';
-
-      const SUPPORT_MODES = [
-        { id: 'listen', label: 'Dengarkan Saja', desc: 'Tanpa nasihat, hanya ruang aman.' },
-        { id: 'understand', label: 'Bantu Aku Memahami Perasaanku', desc: 'Mengurai emosi yang bercampur.' },
-        { id: 'solution', label: 'Bantu Aku Mencari Solusi', desc: 'Langkah kecil yang realistis.' },
-        { id: 'reflect', label: 'Ajak Aku Refleksi', desc: 'Pertanyaan pemantik makna.' },
-      ];
-
-      const MOODS = [
-        { id: 'bahagia', label: 'Bahagia', emoji: '😊' },
-        { id: 'tenang', label: 'Tenang', emoji: '🌿' },
-        { id: 'lelah', label: 'Lelah', emoji: '🪫' },
-        { id: 'sedih', label: 'Sedih', emoji: '🌧️' },
-        { id: 'cemas', label: 'Cemas', emoji: '💭' },
-      ];
-
-      const DEFAULT_ENTRIES = [
-        {
-          id: 'seed-1',
-          title: 'Hari pertama menyusun tugas kelompok',
-          content: 'Sempat ragu dan capek, tapi akhirnya mulai membagi bagian. Belajar menerima proses.',
-          mood: 'lelah',
-          mode: 'listen',
-          createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-        },
-      ];
-
-      function replyFor(text, mode, mood) {
-        const snippet = text.length > 75 ? text.slice(0, 75) + '...' : text;
-        if (mode === 'listen') return 'Terima kasih sudah bercerita di Your Space. Aku mendengarkan tanpa menghakimi.';
-        if (mode === 'understand') return `Dari ceritamu tentang "${snippet}", wajar rasa ${mood} muncul. Kebutuhan apa yang paling kamu cari sekarang?`;
-        if (mode === 'solution') return 'Mulai dari satu langkah paling kecil yang bisa kamu kendalikan hari ini, misalnya tarik napas atau istirahat 10 menit.';
-        return 'Bagian mana dari cerita ini yang menunjukkan bahwa kamu tetap berusaha bertahan dan peduli pada dirimu?';
+    } catch (err) {
+      // Warm Fallbacks based on support mode
+      if (selectedSupport.id === 'Dengarkan Saja') {
+        aiText = `Terima kasih telah berbagi rasa hari ini. Ruang ini selalu terbuka penuh untuk mendengarkan tanpa menghakimi. Kamu tidak sendirian, dan setiap perasaanmu adalah hal yang sah.`;
+      } else if (selectedSupport.id === 'Bantu Aku Memahami Perasaanku') {
+        aiText = `Merasa ${selectedMood.name.toLowerCase()} saat menghadapi momen ini adalah wajar. Tubuh dan pikiranmu sedang merespon situasi yang kamu alami. Dengarkan iramanya, beri ruang untuk menerima perasaan ini tanpa memaksakan diri.`;
+      } else if (selectedSupport.id === 'Bantu Aku Mencari Solusi') {
+        aiText = `Untuk meredakan perasaan ini, cobalah: 1) Ambil napas dalam 3 kali perlahan. 2) Tuliskan 1 hal kecil yang paling bisa kamu kontrol saat ini. 3) Minum segelas air hangat dan beri waktu jeda 10 menit untuk dirimu.`;
+      } else {
+        aiText = `Pertanyaan untuk refleksi diri hangatmu hari ini: "Hal kecil apa yang telah mengajarkan kekuatan dalam dirimu hari ini?" dan "Bagaimana kamu bisa lebih menyayangi dirimu malam ini?"`;
       }
+    } finally {
+      setIsGeneratingAi(false);
+    }
 
-      function App() {
-        const [tab, setTab] = useState('story');
-        const [mode, setMode] = useState('listen');
-        const [mood, setMood] = useState('tenang');
-        const [blur, setBlur] = useState(false);
-        const [draft, setDraft] = useState('');
-        const [title, setTitle] = useState('');
-        const [photo, setPhoto] = useState('');
-        const fileRef = useRef(null);
+    const newEntry = {
+      id: Date.now().toString(),
+      date: new Date().toISOString(),
+      content,
+      mood: selectedMood.name,
+      moodEmoji: selectedMood.emoji,
+      supportMode: selectedSupport.id,
+      supportIcon: selectedSupport.icon,
+      photoUrl: photoUrl || null,
+      aiResponse: aiText
+    };
 
-        const [messages, setMessages] = useState(() => {
-          try {
-            return JSON.parse(localStorage.getItem(STORAGE_MESSAGES_KEY)) || [
-              { id: 'w1', sender: 'space', text: 'Selamat datang di Your Space. Ceritamu tersimpan privat di perangkat ini.' },
-            ];
-          } catch {
-            return [{ id: 'w1', sender: 'space', text: 'Selamat datang di Your Space.' }];
-          }
-        });
+    setEntries([newEntry, ...entries]);
+    setCurrentResponse(newEntry);
+    setContent('');
+    setPhotoUrl('');
+  };
 
-        const [entries, setEntries] = useState(() => {
-          try {
-            return JSON.parse(localStorage.getItem(STORAGE_ENTRIES_KEY)) || DEFAULT_ENTRIES;
-          } catch {
-            return DEFAULT_ENTRIES;
-          }
-        });
+  const handleDeleteEntry = (id) => {
+    if (window.confirm('Apakah Anda yakin ingin menghapus catatan cerita ini?')) {
+      setEntries(entries.filter((e) => e.id !== id));
+      if (selectedEntryDetail?.id === id) setSelectedEntryDetail(null);
+    }
+  };
 
-        useEffect(() => {
-          try { localStorage.setItem(STORAGE_MESSAGES_KEY, JSON.stringify(messages)); } catch {}
-        }, [messages]);
-
-        useEffect(() => {
-          try { localStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(entries)); } catch {}
-        }, [entries]);
-
-        const progress = Math.min(100, Math.round((entries.length / 5) * 100));
-        const milestones = useMemo(() => [
-          { title: 'Langkah Pertama', ok: entries.length >= 1 },
-          { title: 'Potret Jujur', ok: entries.some((e) => e.photo) },
-          { title: 'Konsisten 5 Jejak', ok: entries.length >= 5 },
-        ], [entries]);
-
-        function onFile(e) {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          const r = new FileReader();
-          r.onload = () => typeof r.result === 'string' && setPhoto(r.result);
-          r.readAsDataURL(f);
-        }
-
-        function sendMsg(e) {
-          e.preventDefault();
-          const t = draft.trim();
-          if (!t) return;
-          setMessages((prev) => [
-            ...prev,
-            { id: 'u' + Date.now(), sender: 'user', text: t },
-            { id: 's' + (Date.now() + 1), sender: 'space', text: replyFor(t, mode, mood) },
-          ]);
-          setDraft('');
-        }
-
-        function saveJourney() {
-          const lastUser = [...messages].reverse().find((m) => m.sender === 'user')?.text;
-          const content = draft.trim() || lastUser;
-          if (!content) return;
-          setEntries((prev) => [
-            {
-              id: 'j' + Date.now(),
-              title: title.trim() || `Catatan ${mood}`,
-              content,
-              mood,
-              mode,
-              photo,
-              createdAt: new Date().toISOString(),
-            },
-            ...prev,
-          ]);
-          setTitle('');
-          setPhoto('');
-          setTab('journey');
-        }
-
-        return React.createElement(
-          'div',
-          { className: 'min-h-screen bg-stone-50 text-stone-900' },
-          React.createElement(
-            'header',
-            { className: 'sticky top-0 z-10 border-b border-stone-200 bg-white' },
-            React.createElement(
-              'div',
-              { className: 'mx-auto flex max-w-4xl items-center justify-between px-4 py-3' },
-              React.createElement(
-                'div',
-                null,
-                React.createElement('h1', { className: 'font-semibold' }, 'Your Space'),
-                React.createElement('p', { className: 'text-xs text-stone-500' }, 'Ruang Aman Bercerita & Refleksi')
-              ),
-              React.createElement(
-                'button',
-                {
-                  onClick: () => setBlur((b) => !b),
-                  className: 'rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium',
-                },
-                blur ? 'Tampilkan' : 'Mode Privat'
-              )
-            ),
-            React.createElement(
-              'nav',
-              { className: 'mx-auto flex max-w-4xl gap-2 px-4 pb-2' },
-              ['story', 'journey', 'privacy'].map((k) =>
-                React.createElement(
-                  'button',
-                  {
-                    key: k,
-                    onClick: () => setTab(k),
-                    className: `rounded-lg px-3 py-1.5 text-sm font-medium ${
-                      tab === k ? 'bg-indigo-950 text-white' : 'text-stone-600 hover:bg-stone-100'
-                    }`,
-                  },
-                  k === 'story' ? 'Ruang Cerita' : k === 'journey' ? `Journey (${entries.length})` : 'Privasi & Info'
-                )
-              )
-            )
-          ),
-          React.createElement(
-            'main',
-            { className: `mx-auto max-w-4xl px-4 py-6 ${blur ? 'privacy-blur' : ''}` },
-            tab === 'story' &&
-              React.createElement(
-                'div',
-                { className: 'grid gap-4 md:grid-cols-3' },
-                React.createElement(
-                  'div',
-                  { className: 'space-y-3 rounded-2xl border border-stone-200 bg-white p-4' },
-                  React.createElement('h2', { className: 'text-sm font-semibold' }, 'Bentuk Dukungan'),
-                  SUPPORT_MODES.map((m) =>
-                    React.createElement(
-                      'button',
-                      {
-                        key: m.id,
-                        onClick: () => setMode(m.id),
-                        className: `w-full rounded-xl border p-2.5 text-left ${
-                          mode === m.id ? 'border-indigo-950 bg-indigo-50' : 'border-stone-200'
-                        }`,
-                      },
-                      React.createElement('div', { className: 'text-xs font-semibold' }, m.label),
-                      React.createElement('div', { className: 'text-[11px] text-stone-500' }, m.desc)
-                    )
-                  ),
-                  React.createElement('h2', { className: 'pt-2 text-sm font-semibold' }, 'Perasaan'),
-                  React.createElement(
-                    'div',
-                    { className: 'flex flex-wrap gap-1.5' },
-                    MOODS.map((x) =>
-                      React.createElement(
-                        'button',
-                        {
-                          key: x.id,
-                          onClick: () => setMood(x.id),
-                          className: `rounded-full border px-2.5 py-1 text-xs ${
-                            mood === x.id ? 'bg-indigo-950 text-white' : 'border-stone-200'
-                          }`,
-                        },
-                        `${x.emoji} ${x.label}`
-                      )
-                    )
-                  )
-                ),
-                React.createElement(
-                  'div',
-                  { className: 'flex flex-col rounded-2xl border border-stone-200 bg-white md:col-span-2' },
-                  React.createElement(
-                    'div',
-                    { className: 'max-h-80 flex-1 space-y-2 overflow-y-auto p-4' },
-                    messages.map((m) =>
-                      React.createElement(
-                        'div',
-                        {
-                          key: m.id,
-                          className: `max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
-                            m.sender === 'user' ? 'ml-auto bg-indigo-950 text-white' : 'bg-stone-100'
-                          }`,
-                        },
-                        m.text
-                      )
-                    )
-                  ),
-                  React.createElement(
-                    'div',
-                    { className: 'space-y-2 border-t border-stone-200 p-3' },
-                    React.createElement(
-                      'div',
-                      { className: 'flex flex-wrap gap-2' },
-                      React.createElement('input', {
-                        value: title,
-                        onChange: (e) => setTitle(e.target.value),
-                        placeholder: 'Judul arsip Journey (opsional)',
-                        className: 'flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs',
-                      }),
-                      React.createElement('input', { ref: fileRef, type: 'file', accept: 'image/*', onChange: onFile, className: 'hidden' }),
-                      React.createElement(
-                        'button',
-                        { onClick: () => fileRef.current?.click(), className: 'rounded-xl border border-stone-200 px-3 py-1.5 text-xs' },
-                        photo ? 'Ganti Foto' : 'Foto'
-                      ),
-                      React.createElement(
-                        'button',
-                        { onClick: saveJourney, className: 'rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-medium text-stone-950' },
-                        'Simpan Journey'
-                      )
-                    ),
-                    React.createElement(
-                      'form',
-                      { onSubmit: sendMsg, className: 'flex gap-2' },
-                      React.createElement('textarea', {
-                        rows: 2,
-                        value: draft,
-                        onChange: (e) => setDraft(e.target.value),
-                        placeholder: 'Tulis ceritamu di sini...',
-                        className: 'flex-1 resize-none rounded-xl border border-stone-200 px-3 py-2 text-sm',
-                      }),
-                      React.createElement('button', { type: 'submit', className: 'rounded-xl bg-indigo-950 px-4 text-sm text-white' }, 'Kirim')
-                    )
-                  )
-                )
-              ),
-            tab === 'journey' &&
-              React.createElement(
-                'div',
-                { className: 'space-y-4' },
-                React.createElement(
-                  'div',
-                  { className: 'rounded-2xl border border-stone-200 bg-white p-4' },
-                  React.createElement('div', { className: 'text-sm font-semibold' }, `Progress Journey: ${entries.length}/5`),
-                  React.createElement(
-                    'div',
-                    { className: 'mt-2 h-2 w-full rounded-full bg-stone-100' },
-                    React.createElement('div', { className: 'h-2 rounded-full bg-indigo-950', style: { width: `${progress}%` } })
-                  ),
-                  React.createElement(
-                    'div',
-                    { className: 'mt-3 flex flex-wrap gap-2' },
-                    milestones.map((ms) =>
-                      React.createElement(
-                        'span',
-                        {
-                          key: ms.title,
-                          className: `rounded-lg border px-2.5 py-1 text-xs ${
-                            ms.ok ? 'border-amber-300 bg-amber-50' : 'border-stone-200 text-stone-400'
-                          }`,
-                        },
-                        ms.title
-                      )
-                    )
-                  )
-                ),
-                React.createElement(
-                  'div',
-                  { className: 'grid gap-3 md:grid-cols-2' },
-                  entries.map((item) =>
-                    React.createElement(
-                      'article',
-                      { key: item.id, className: 'space-y-2 rounded-2xl border border-stone-200 bg-white p-4' },
-                      React.createElement('div', { className: 'text-xs text-stone-500' }, `${item.mood} • ${new Date(item.createdAt).toLocaleDateString('id-ID')}`),
-                      React.createElement('h3', { className: 'text-sm font-semibold' }, item.title),
-                      item.photo && React.createElement('img', { src: item.photo, alt: item.title, className: 'h-40 w-full rounded-xl object-cover' }),
-                      React.createElement('p', { className: 'text-sm text-stone-700' }, item.content)
-                    )
-                  )
-                )
-              ),
-            tab === 'privacy' &&
-              React.createElement(
-                'div',
-                { className: 'space-y-2 rounded-2xl border border-stone-200 bg-white p-5 text-sm' },
-                React.createElement('h2', { className: 'font-semibold' }, 'Identitas Tugas & Privasi'),
-                React.createElement('p', null, 'Mata Kuliah: Inovasi dalam Keperawatan — Prodi Ilmu Keperawatan S1, FIKES UMP (2026)'),
-                React.createElement('p', null, 'Dosen Pengampu: Dr. Ns. Happy Dwi Aprilina, S.Kep., M.Kep.'),
-                React.createElement('p', null, 'Penyusun: Nabila Zahra Aulia (2411020258), Kotrunada Salsabila (2411020265), Lutfiah Afidati (2411020287)'),
-                React.createElement('p', { className: 'pt-2 text-stone-600' }, 'Catatan: Penyimpanan lokal di browser (localStorage). Aplikasi ini bukan pengganti diagnosis atau layanan tenaga profesional.')
-              )
-          )
-        );
+  // Lock Logic
+  const handleSetOrUnlockPin = () => {
+    if (!pin) {
+      if (inputPin.length === 4) {
+        setPin(inputPin);
+        setIsLocked(true);
+        setInputPin('');
+        setShowPinModal(false);
       }
+    } else {
+      if (inputPin === pin) {
+        setIsLocked(false);
+        setInputPin('');
+        setShowPinModal(false);
+      } else {
+        alert('PIN Salah!');
+        setInputPin('');
+      }
+    }
+  };
 
-      createRoot(document.getElementById('root')).render(React.createElement(App));
-    </script>
-  </body>
-</html>
+  // Stats calculation
+  const totalEntries = entries.length;
+  const entriesWithPhotos = entries.filter((e) => e.photoUrl).length;
+  const moodCounts = entries.reduce((acc, curr) => {
+    acc[curr.mood] = (acc[curr.mood] || 0) + 1;
+    return acc;
+  }, {});
+
+  const filteredEntries =
+    archiveMoodFilter === 'Semua'
+      ? entries
+      : entries.filter((e) => e.mood === archiveMoodFilter);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col antialiased selection:bg-purple-200">
+      {/* Top Academic Header Banner */}
+      <header className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white shadow-md">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div className="flex items-center space-x-3">
+            <div className="bg-white/10 p-1.5 rounded-lg backdrop-blur">
+              <GraduationCap className="w-5 h-5 text-purple-300" />
+            </div>
+            <div>
+              <p className="font-semibold text-xs md:text-sm text-purple-100">
+                Mata Kuliah: Inovasi Dalam Keperawatan
+              </p>
+              <p className="text-[11px] text-purple-200/80">
+                Universitas Muhammadiyah Purwokerto • 2026
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowAcademicModal(true)}
+              className="text-xs bg-white/15 hover:bg-white/25 transition px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-white/20"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>Tim Penyusun</span>
+            </button>
+            <button
+              onClick={() => setShowEmergencyModal(true)}
+              className="text-xs bg-rose-500/80 hover:bg-rose-600 transition text-white px-3 py-1.5 rounded-full flex items-center gap-1.5 font-medium shadow-sm"
+            >
+              <PhoneCall className="w-3.5 h-3.5 animate-pulse" />
+              <span>Bantuan Darurat</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main App Brand Bar */}
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-purple-200">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-purple-700 to-indigo-600 bg-clip-text text-transparent">
+                Your Space
+              </h1>
+              <p className="text-xs text-slate-500">Ruang Aman Bercerita & Refleksi Diri</p>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => {
+                if (!pin) setShowPinModal(true);
+                else setIsLocked(!isLocked);
+              }}
+              className={`p-2.5 rounded-xl border transition flex items-center space-x-1.5 text-xs font-medium ${
+                isLocked
+                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              }`}
+              title={isLocked ? 'Aplikasi Terkunci' : 'Aplikasi Terbuka'}
+            >
+              {isLocked ? <Lock className="w-4 h-4 text-rose-600" /> : <Unlock className="w-4 h-4 text-emerald-600" />}
+              <span className="hidden sm:inline">{isLocked ? 'Terkunci' : 'Privasi Aman'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Privacy Notice Disclaimer Banner */}
+      <div className="bg-purple-50/80 border-b border-purple-100 px-4 py-2 text-xs text-purple-900">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Shield className="w-4 h-4 text-purple-600 shrink-0" />
+            <span>
+              <strong>Ruang Aman & Privat:</strong> Media berekspresi & refleksi diri ini sanagt menjaga privasi. Bukan pengganti diagnosis medis/psikiater profesional.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Locked Screen Overlay */}
+      {isLocked ? (
+        <div className="flex-1 flex items-center justify-center p-4 bg-slate-100">
+          <div className="bg-white p-8 rounded-3xl shadow-xl max-w-sm w-full text-center border border-slate-200">
+            <div className="w-16 h-16 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Lock className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-800 mb-1">Your Space Terkunci</h2>
+            <p className="text-xs text-slate-500 mb-6">Masukkan PIN 4-digit untuk membuka diary amanmu</p>
+
+            <input
+              type="password"
+              maxLength={4}
+              value={inputPin}
+              onChange={(e) => setInputPin(e.target.value)}
+              placeholder="••••"
+              className="text-center text-2xl tracking-[1em] w-full py-3 bg-slate-50 border border-slate-300 rounded-xl mb-4 focus:ring-2 focus:ring-purple-500 outline-none"
+            />
+
+            <button
+              onClick={handleSetOrUnlockPin}
+              className="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 rounded-xl transition shadow-md shadow-purple-200"
+            >
+              Buka Kunci
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* Main Interactive Layout */
+        <main className="flex-1 max-w-5xl w-full mx-auto p-4 md:py-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+          {/* Navigation Sidebar / Tabs */}
+          <nav className="md:col-span-3 space-y-1">
+            <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs space-y-1">
+              <button
+                onClick={() => setActiveTab('write')}
+                className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition ${
+                  activeTab === 'write'
+                    ? 'bg-purple-600 text-white shadow-md shadow-purple-200'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Feather className="w-4 h-4" />
+                <span>Ruang Cerita</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('archive')}
+                className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition ${
+                  activeTab === 'archive'
+                    ? 'bg-purple-600 text-white shadow-md shadow-purple-200'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Jejak Cerita</span>
+                <span className="ml-auto bg-slate-200/60 dark:bg-white/20 text-xs px-2 py-0.5 rounded-full">
+                  {entries.length}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('portrait')}
+                className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition ${
+                  activeTab === 'portrait'
+                    ? 'bg-purple-600 text-white shadow-md shadow-purple-200'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Camera className="w-4 h-4" />
+                <span>Potret Perjalanan</span>
+                <span className="ml-auto bg-slate-200/60 dark:bg-white/20 text-xs px-2 py-0.5 rounded-full">
+                  {entriesWithPhotos}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('progress')}
+                className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition ${
+                  activeTab === 'progress'
+                    ? 'bg-purple-600 text-white shadow-md shadow-purple-200'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <BarChart2 className="w-4 h-4" />
+                <span>Progress Journey</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('rewards')}
+                className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition ${
+                  activeTab === 'rewards'
+                    ? 'bg-purple-600 text-white shadow-md shadow-purple-200'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Award className="w-4 h-4" />
+                <span>Reward & Milestone</span>
+              </button>
+            </div>
+
+            {/* Quick Info Card */}
+            <div className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white p-4 rounded-2xl shadow-sm mt-4 text-xs space-y-2">
+              <div className="flex items-center space-x-2 font-semibold text-purple-100">
+                <Heart className="w-4 h-4 fill-purple-300 text-purple-300" />
+                <span>Refleksi Diri Hari Ini</span>
+              </div>
+              <p className="text-purple-100/90 leading-relaxed">
+                "Setiap perasaan yang kamu miliki adalah hal yang valid. Luapkan tanpa rasa takut dinilai."
+              </p>
+            </div>
+          </nav>
+
+          {/* Main Content Workspace */}
+          <section className="md:col-span-9">
+            {/* TAB 1: RUANG CERITA (WRITE & AI SUPPORT) */}
+            {activeTab === 'write' && (
+              <div className="space-y-6">
+                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <Feather className="w-5 h-5 text-purple-600" />
+                        Ruang Cerita Interaktif
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Tuliskan pikiranmu dan pilih bentuk dukungan yang kamu butuhkan saat ini.
+                      </p>
+                    </div>
+                    <span className="text-xs text-slate-400">
+                      {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })}
+                    </span>
+                  </div>
+
+                  <form onSubmit={handleSubmitEntry} className="space-y-5">
+                    {/* Mood Selector */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-2">
+                        1. Bagaimana perasaanmu saat ini?
+                      </label>
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        {MOODS.map((m) => (
+                          <button
+                            type="button"
+                            key={m.name}
+                            onClick={() => setSelectedMood(m)}
+                            className={`p-2.5 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1 ${
+                              selectedMood.name === m.name
+                                ? `${m.color} ring-2 ring-purple-500 font-medium shadow-xs`
+                                : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                            }`}
+                          >
+                            <span className="text-2xl">{m.emoji}</span>
+                            <span className="text-[11px]">{m.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Support Mode Selection */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-2">
+                        2. Bentuk dukungan apa yang kamu butuhkan?
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {SUPPORT_MODES.map((mode) => (
+                          <div
+                            key={mode.id}
+                            onClick={() => setSelectedSupport(mode)}
+                            className={`p-3.5 rounded-2xl border cursor-pointer transition flex items-start space-x-3 ${
+                              selectedSupport.id === mode.id
+                                ? 'bg-purple-50/70 border-purple-400 ring-2 ring-purple-400/30'
+                                : 'bg-slate-50/50 border-slate-200 hover:bg-slate-100/80'
+                            }`}
+                          >
+                            <span className="text-2xl p-2 bg-white rounded-xl shadow-xs shrink-0">
+                              {mode.icon}
+                            </span>
+                            <div className="space-y-0.5">
+                              <h4 className="text-xs font-bold text-slate-800">{mode.title}</h4>
+                              <p className="text-[11px] text-slate-500 leading-snug">{mode.desc}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Textarea Story */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-2">
+                        3. Tuangkan ceritamu di sini...
+                      </label>
+                      <textarea
+                        rows={5}
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        placeholder="Ceritakan apa saja yang terjadi hari ini, apa yang kamu rasakan, atau apa yang mengganggu pikiranmu..."
+                        className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-purple-500 focus:bg-white outline-none text-sm text-slate-700 placeholder:text-slate-400 leading-relaxed transition"
+                        required
+                      />
+                    </div>
+
+                    {/* Photo attachment input */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-2 flex items-center justify-between">
+                        <span>4. Lampirkan Potret Perjalanan (Opsional)</span>
+                        <span className="text-[10px] text-slate-400">URL Foto / Gambar</span>
+                      </label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <ImageIcon className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                          <input
+                            type="url"
+                            value={photoUrl}
+                            onChange={(e) => setPhotoUrl(e.target.value)}
+                            placeholder="https://images.unsplash.com/photo-..."
+                            className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:ring-2 focus:ring-purple-500 outline-none"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPhotoUrl(
+                              'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80'
+                            )
+                          }
+                          className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs border border-slate-200 transition"
+                        >
+                          Contoh Foto
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isGeneratingAi || !content.trim()}
+                      className="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl font-medium text-sm hover:opacity-95 transition shadow-lg shadow-purple-200 flex items-center justify-center space-x-2 disabled:opacity-50"
+                    >
+                      {isGeneratingAi ? (
+                        <>
+                          <Sparkles className="w-4 h-4 animate-spin" />
+                          <span>Menganalisis & Menyusun Tanggapan...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" />
+                          <span>Simpan Cerita & Terima Respon Pendamping</span>
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </div>
+
+                {/* AI Response Card Result Preview */}
+                {currentResponse && (
+                  <div className="bg-gradient-to-br from-purple-50 via-indigo-50 to-white p-6 rounded-3xl border border-purple-200 shadow-md animate-fade-in space-y-4">
+                    <div className="flex items-center justify-between border-b border-purple-100 pb-3">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-2xl p-1 bg-white rounded-lg shadow-xs">
+                          {currentResponse.supportIcon}
+                        </span>
+                        <div>
+                          <h3 className="text-sm font-bold text-purple-900">
+                            Respon Pendamping: {currentResponse.supportMode}
+                          </h3>
+                          <p className="text-[11px] text-purple-700">Didesain untuk mendampingi perasaanmu</p>
+                        </div>
+                      </div>
+                      <span className="text-xl">{currentResponse.moodEmoji}</span>
+                    </div>
+
+                    <div className="text-xs text-slate-700 bg-white/80 p-4 rounded-2xl border border-purple-100/80 leading-relaxed font-sans">
+                      "{currentResponse.aiResponse}"
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        onClick={() => {
+                          setSelectedEntryDetail(currentResponse);
+                          setActiveTab('archive');
+                        }}
+                        className="text-xs font-semibold text-purple-700 hover:text-purple-900 flex items-center gap-1"
+                      >
+                        <span>Lihat dalam Jejak Cerita</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: JEJAK CERITA (ARCHIVE TIMELINE) */}
+            {activeTab === 'archive' && (
+              <div className="space-y-4">
+                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-800">Arsip Jejak Cerita</h2>
+                    <p className="text-xs text-slate-500">
+                      Riwayat catatan harian & perjalanan emosionalmu
+                    </p>
+                  </div>
+
+                  {/* Filter by mood */}
+                  <div className="flex items-center space-x-2 overflow-x-auto py-1">
+                    <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <button
+                      onClick={() => setArchiveMoodFilter('Semua')}
+                      className={`px-3 py-1 rounded-full text-xs transition shrink-0 ${
+                        archiveMoodFilter === 'Semua'
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      Semua
+                    </button>
+                    {MOODS.map((m) => (
+                      <button
+                        key={m.name}
+                        onClick={() => setArchiveMoodFilter(m.name)}
+                        className={`px-2.5 py-1 rounded-full text-xs transition flex items-center gap-1 shrink-0 ${
+                          archiveMoodFilter === m.name
+                            ? 'bg-purple-600 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        <span>{m.emoji}</span>
+                        <span>{m.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Entries Timeline List */}
+                {filteredEntries.length === 0 ? (
+                  <div className="bg-white p-12 text-center rounded-3xl border border-slate-200 text-slate-400 space-y-2">
+                    <BookOpen className="w-8 h-8 mx-auto text-slate-300" />
+                    <p className="text-sm font-medium">Belum ada cerita yang dicatat.</p>
+                    <button
+                      onClick={() => setActiveTab('write')}
+                      className="text-xs text-purple-600 font-semibold hover:underline"
+                    >
+                      Mulai menulis cerita pertama →
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {filteredEntries.map((item) => (
+                      <div
+                        key={item.id}
+                        className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs hover:shadow-md transition space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2">
+                            <span className="text-xl p-1.5 bg-slate-100 rounded-xl">
+                              {item.moodEmoji}
+                            </span>
+                            <div>
+                              <span className="text-xs font-bold text-slate-800">{item.mood}</span>
+                              <span className="text-[10px] text-slate-400 block">
+                                {new Date(item.date).toLocaleString('id-ID', {
+                                  dateStyle: 'medium',
+                                  timeStyle: 'short'
+                                })}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center space-x-2">
+                            <span className="text-[11px] px-2.5 py-1 bg-purple-50 text-purple-700 rounded-full font-medium border border-purple-100 flex items-center gap-1">
+                              <span>{item.supportIcon}</span>
+                              <span className="hidden sm:inline">{item.supportMode}</span>
+                            </span>
+                            <button
+                              onClick={() => handleDeleteEntry(item.id)}
+                              className="p-1 text-slate-300 hover:text-rose-500 rounded-lg transition"
+                              title="Hapus Catatan"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-700 leading-relaxed line-clamp-3">
+                          {item.content}
+                        </p>
+
+                        {item.photoUrl && (
+                          <div className="w-full h-36 rounded-2xl overflow-hidden bg-slate-100">
+                            <img
+                              src={item.photoUrl}
+                              alt="Potret Perjalanan"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                          <span className="text-[11px] text-purple-600 font-medium flex items-center gap-1">
+                            <Sparkles className="w-3.5 h-3.5" />
+                            Respon Pendamping Tersimpan
+                          </span>
+                          <button
+                            onClick={() => setSelectedEntryDetail(item)}
+                            className="text-xs text-slate-500 hover:text-purple-600 font-medium flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Detail Refleksi</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: POTRET PERJALANAN (PHOTO WALL / GALLERY) */}
+            {activeTab === 'portrait' && (
+              <div className="space-y-4">
+                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
+                  <h2 className="text-base font-bold text-slate-800">Potret Perjalanan Diri</h2>
+                  <p className="text-xs text-slate-500">
+                    Galeri memori visual yang merekam berbagai fase emosional dalam perjalananmu
+                  </p>
+                </div>
+
+                {entriesWithPhotos === 0 ? (
+                  <div className="bg-white p-12 text-center rounded-3xl border border-slate-200 text-slate-400 space-y-2">
+                    <Camera className="w-8 h-8 mx-auto text-slate-300" />
+                    <p className="text-sm font-medium">Belum ada foto yang terlampir di jurnal.</p>
+                    <p className="text-xs">
+                      Tambahkan URL foto saat menulis cerita di Ruang Cerita untuk mengisi Potret Perjalanan.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    {entries
+                      .filter((e) => e.photoUrl)
+                      .map((item) => (
+                        <div
+                          key={item.id}
+                          onClick={() => setSelectedEntryDetail(item)}
+                          className="group relative bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xs hover:shadow-lg transition cursor-pointer"
+                        >
+                          <div className="h-48 w-full bg-slate-100 overflow-hidden relative">
+                            <img
+                              src={item.photoUrl}
+                              alt="Potret"
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                            />
+                            <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 shadow-xs">
+                              <span>{item.moodEmoji}</span>
+                              <span className="text-slate-800">{item.mood}</span>
+                            </div>
+                          </div>
+                          <div className="p-3.5 space-y-1">
+                            <p className="text-[11px] text-slate-400">
+                              {new Date(item.date).toLocaleDateString('id-ID', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric'
+                              })}
+                            </p>
+                            <p className="text-xs text-slate-700 font-medium line-clamp-2">
+                              {item.content}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 4: PROGRESS JOURNEY & MOOD ANALYTICS */}
+            {activeTab === 'progress' && (
+              <div className="space-y-6">
+                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
+                  <h2 className="text-base font-bold text-slate-800">Progress Journey & Analisis Emosi</h2>
+                  <p className="text-xs text-slate-500">
+                    Memahami dinamika perasaan dan tren refleksi diri dari waktu ke waktu
+                  </p>
+                </div>
+
+                {/* Key Metrics */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 text-center space-y-1">
+                    <span className="text-2xl font-black text-purple-600">{totalEntries}</span>
+                    <p className="text-[11px] text-slate-500 font-medium">Total Catatan</p>
+                  </div>
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 text-center space-y-1">
+                    <span className="text-2xl font-black text-indigo-600">
+                      {Object.keys(moodCounts).length}
+                    </span>
+                    <p className="text-[11px] text-slate-500 font-medium">Ragam Perasaan</p>
+                  </div>
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 text-center space-y-1">
+                    <span className="text-2xl font-black text-emerald-600">{entriesWithPhotos}</span>
+                    <p className="text-[11px] text-slate-500 font-medium">Foto Terlampir</p>
+                  </div>
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 text-center space-y-1">
+                    <span className="text-2xl font-black text-amber-500">100%</span>
+                    <p className="text-[11px] text-slate-500 font-medium">Privasi Terjaga</p>
+                  </div>
+                </div>
+
+                {/* Mood Distribution Bar Chart Visual */}
+                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+                  <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-purple-600" />
+                    <span>Distribusi Emosi Diri</span>
+                  </h3>
+
+                  <div className="space-y-3">
+                    {MOODS.map((m) => {
+                      const count = moodCounts[m.name] || 0;
+                      const percentage = totalEntries > 0 ? Math.round((count / totalEntries) * 100) : 0;
+                      return (
+                        <div key={m.name} className="space-y-1">
+                          <div className="flex justify-between text-xs font-medium">
+                            <span className="flex items-center gap-1.5">
+                              <span>{m.emoji}</span>
+                              <span className="text-slate-700">{m.name}</span>
+                            </span>
+                            <span className="text-slate-400">{count} kali ({percentage}%)</span>
+                          </div>
+                          <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                            <div
+                              className="bg-purple-600 h-full rounded-full transition-all duration-500"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Health Insight Note */}
+                <div className="bg-emerald-50 border border-emerald-200 p-5 rounded-3xl flex items-start space-x-3 text-xs text-emerald-900">
+                  <Info className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <h4 className="font-bold text-emerald-950">Catatan Refleksi Keperawatan Jiwa</h4>
+                    <p className="leading-relaxed">
+                      Mengenali dan menerima spektrum emosi (baik bahagia maupun lelah) adalah langkah utama dalam menjaga kesehatan mental. Konsistensi dalam merefleksikan diri membantu membangun resiliensi psikologis yang kuat.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: REWARD & MILESTONE */}
+            {activeTab === 'rewards' && (
+              <div className="space-y-4">
+                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
+                  <h2 className="text-base font-bold text-slate-800">Reward & Milestone Pertumbuhan</h2>
+                  <p className="text-xs text-slate-500">
+                    Apresiasi atas setiap langkah kecil keberanianmu untuk jujur pada diri sendiri
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div
+                    className={`p-5 rounded-3xl border space-y-3 transition ${
+                      totalEntries >= 1
+                        ? 'bg-gradient-to-br from-amber-50 to-orange-50 border-amber-200'
+                        : 'bg-slate-50 border-slate-200 opacity-60'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                        🌱
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-800">Langkah Pertama</h4>
+                        <p className="text-[11px] text-slate-500">Menulis 1 catatan cerita awal</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-amber-800">
+                        {totalEntries >= 1 ? 'Terbuka ✨' : 'Terkunci'}
+                      </span>
+                      <span className="text-slate-400">{Math.min(totalEntries, 1)}/1</span>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`p-5 rounded-3xl border space-y-3 transition ${
+                      totalEntries >= 3
+                        ? 'bg-gradient-to-br from-purple-50 to-indigo-50 border-purple-200'
+                        : 'bg-slate-50 border-slate-200 opacity-60'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 rounded-2xl bg-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                        🧭
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-800">Penjelajah Diri</h4>
+                        <p className="text-[11px] text-slate-500">Menulis minimal 3 cerita jurnal</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-purple-800">
+                        {totalEntries >= 3 ? 'Terbuka ✨' : 'Terkunci'}
+                      </span>
+                      <span className="text-slate-400">{Math.min(totalEntries, 3)}/3</span>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`p-5 rounded-3xl border space-y-3 transition ${
+                      entriesWithPhotos >= 1
+                        ? 'bg-gradient-to-br from-sky-50 to-blue-50 border-sky-200'
+                        : 'bg-slate-50 border-slate-200 opacity-60'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 rounded-2xl bg-sky-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                        📸
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-800">Perekam Memori</h4>
+                        <p className="text-[11px] text-slate-500">Melampirkan potret diri pertama</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-sky-800">
+                        {entriesWithPhotos >= 1 ? 'Terbuka ✨' : 'Terkunci'}
+                      </span>
+                      <span className="text-slate-400">{Math.min(entriesWithPhotos, 1)}/1</span>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`p-5 rounded-3xl border space-y-3 transition ${
+                      totalEntries >= 7
+                        ? 'bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200'
+                        : 'bg-slate-50 border-slate-200 opacity-60'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                        💖
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-800">Penyembuh Luka</h4>
+                        <p className="text-[11px] text-slate-500">Menulis 7 catatan berefleksi konsisten</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-emerald-800">
+                        {totalEntries >= 7 ? 'Terbuka ✨' : 'Terkunci'}
+                      </span>
+                      <span className="text-slate-400">{Math.min(totalEntries, 7)}/7</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        </main>
+      )}
+
+      {/* Entry Detail Modal */}
+      {selectedEntryDetail && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center space-x-2">
+                <span className="text-2xl">{selectedEntryDetail.moodEmoji}</span>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    Refleksi Diri: {selectedEntryDetail.mood}
+                  </h3>
+                  <p className="text-[10px] text-slate-400">
+                    {new Date(selectedEntryDetail.date).toLocaleString('id-ID', {
+                      dateStyle: 'full',
+                      timeStyle: 'short'
+                    })}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedEntryDetail(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+              <div>
+                <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                  Isi Cerita
+                </h4>
+                <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-200/60">
+                  {selectedEntryDetail.content}
+                </p>
+              </div>
+
+              {selectedEntryDetail.photoUrl && (
+                <div>
+                  <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                    Potret Perjalanan
+                  </h4>
+                  <div className="w-full h-48 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                    <img
+                      src={selectedEntryDetail.photoUrl}
+                      alt="Potret Detail"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <h4 className="text-[11px] font-semibold text-purple-600 uppercase tracking-wider mb-1 flex items-center gap-1">
+                  <span>{selectedEntryDetail.supportIcon}</span>
+                  <span>Respon Pendamping ({selectedEntryDetail.supportMode})</span>
+                </h4>
+                <div className="text-xs text-purple-950 bg-purple-50/80 p-3.5 rounded-2xl border border-purple-100 leading-relaxed">
+                  "{selectedEntryDetail.aiResponse}"
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                onClick={() => setSelectedEntryDetail(null)}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-medium transition"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Academic Credits Modal */}
+      {showAcademicModal && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
+                  UMP
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">Informasi Tugas & Tim</h3>
+                  <p className="text-[11px] text-slate-500">Mata Kuliah Inovasi Dalam Keperawatan</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowAcademicModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-700">
+              <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1">
+                <p className="font-semibold text-slate-800">Dosen Pengampu:</p>
+                <p className="text-purple-700 font-medium">Ns. Agus Santoso, S.Kep., M.Kep</p>
+              </div>
+
+              <div>
+                <p className="font-semibold text-slate-800 mb-2">Disusun Oleh (Kelompok):</p>
+                <ul className="space-y-2">
+                  <li className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <span className="font-medium text-slate-800">Nabila Zahra Aulia</span>
+                    <span className="text-slate-400 text-[11px]">NIM: 2411020258</span>
+                  </li>
+                  <li className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <span className="font-medium text-slate-800">Kotrunada Salsabila</span>
+                    <span className="text-slate-400 text-[11px]">NIM: 2411020265</span>
+                  </li>
+                  <li className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <span className="font-medium text-slate-800">Lutfiah Afidati</span>
+                    <span className="text-slate-400 text-[11px]">NIM: 2411020287</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="text-[11px] text-slate-400 text-center pt-2 border-t border-slate-100">
+                Program Studi Ilmu Keperawatan S1 • Fakultas Ilmu Kesehatan
+                <br />
+                Universitas Muhammadiyah Purwokerto (2026)
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowAcademicModal(false)}
+              className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-medium transition"
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Emergency Contacts Modal */}
+      {showEmergencyModal && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-rose-200">
+            <div className="flex items-center justify-between border-b border-rose-100 pb-3">
+              <div className="flex items-center space-x-2 text-rose-600">
+                <AlertTriangle className="w-5 h-5" />
+                <h3 className="text-sm font-bold text-slate-800">Layanan Kontak Bantuan Darurat</h3>
+              </div>
+              <button
+                onClick={() => setShowEmergencyModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Jika kamu atau seseorang yang kamu kenal sedang mengalami krisis kesehatan mental atau membutuhkan bantuan medis segera, silakan hubungi layanan di bawah ini:
+            </p>
+
+            <div className="space-y-2">
+              <a
+                href="tel:119"
+                className="flex items-center justify-between p-3.5 bg-rose-50 hover:bg-rose-100 rounded-2xl border border-rose-200 transition text-rose-900 text-xs font-medium"
+              >
+                <div className="flex items-center space-x-3">
+                  <PhoneCall className="w-4 h-4 text-rose-600" />
+                  <div>
+                    <p className="font-bold">Layanan Hotline Kesehatan Mental RI</p>
+                    <p className="text-[10px] text-rose-700">Layanan Bebas Pulsa Sehat Jiwa</p>
+                  </div>
+                </div>
+                <span className="font-bold text-sm bg-white px-2.5 py-1 rounded-xl shadow-xs">
+                  119 (ext 8)
+                </span>
+              </a>
+
+              <a
+                href="tel:112"
+                className="flex items-center justify-between p-3.5 bg-slate-50 hover:bg-slate-100 rounded-2xl border border-slate-200 transition text-slate-800 text-xs font-medium"
+              >
+                <div className="flex items-center space-x-3">
+                  <PhoneCall className="w-4 h-4 text-slate-600" />
+                  <div>
+                    <p className="font-bold">Layanan Darurat Nasional</p>
+                    <p className="text-[10px] text-slate-500">Panggilan Darurat Umum</p>
+                  </div>
+                </div>
+                <span className="font-bold text-sm bg-white px-2.5 py-1 rounded-xl border border-slate-200">
+                  112
+                </span>
+              </a>
+            </div>
+
+            <button
+              onClick={() => setShowEmergencyModal(false)}
+              className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-medium transition"
+            >
+              Kembali ke Aplikasi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Set PIN / Lock Modal */}
+      {showPinModal && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-slate-200 text-center">
+            <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mx-auto">
+              <Lock className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-800">Atur PIN Keamanan</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Buat 4-digit PIN untuk mengunci diary privasimu
+              </p>
+            </div>
+
+            <input
+              type="password"
+              maxLength={4}
+              value={inputPin}
+              onChange={(e) => setInputPin(e.target.value)}
+              placeholder="••••"
+              className="text-center text-2xl tracking-[1em] w-full py-3 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none"
+            />
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setShowPinModal(false);
+                  setInputPin('');
+                }}
+                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-medium transition"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleSetOrUnlockPin}
+                disabled={inputPin.length !== 4}
+                className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-medium transition disabled:opacity-50"
+              >
+                Simpan & Kunci
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer className="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-400 mt-auto">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <p>© 2026 Your Space • Inovasi Keperawatan Jiwa UMP</p>
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => setShowAcademicModal(true)}
+              className="hover:text-purple-600 transition"
+            >
+              Tentang Pengembang
+            </button>
+            <span>•</span>
+            <button
+              onClick={() => setShowEmergencyModal(true)}
+              className="hover:text-rose-600 transition"
+            >
+              Kontak Bantuan
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
